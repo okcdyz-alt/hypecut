@@ -129,6 +129,51 @@ body{margin:0;background:#FFFFFF}a{color:#0A0A0A}a:hover{color:#404040}input::pl
 .lang{font:inherit;font-size:14px;font-weight:600;min-height:40px;border:1px solid #D4D4D4;border-radius:999px;padding:0 12px;background:#fff;color:#0A0A0A;cursor:pointer}
 html[lang=zh] body,html[lang=ar] body{font-family:Inter,'Noto Sans SC','Noto Sans Arabic',system-ui,sans-serif}
 .bf [hidden]{display:none!important}
+
+/* ================= Téléphone (≤ 760 px) ================= */
+@media (max-width:760px){
+ html,body{overflow-x:hidden}
+ /* en-tête : logo + langue + bouton sur une ligne */
+ header.hS{padding:14px 18px!important;gap:10px!important;flex-wrap:nowrap!important}
+ header.hS>div:first-child{font-size:20px!important}
+ header.hS nav{gap:8px!important;flex-wrap:nowrap!important}
+ header.hS nav a[href="#savoir"],header.hS nav a[href="#exemples"],header.hS nav a[href="#prix"]{display:none!important}
+ header.hS .lang{max-width:74px;font-size:12px!important;padding:7px 6px!important;height:auto!important}
+ header.hS nav a[href="#brief"]{padding:10px 14px!important;font-size:13px!important;white-space:nowrap}
+ /* hero : plus d'effet collant, texte puis éventail de 3 téléphones */
+ [data-hero]{height:auto!important}
+ [data-hero]>[data-sticky]{position:relative!important;height:auto!important;min-height:0!important;overflow:hidden!important;padding-bottom:26px}
+ [data-hero] .cp1,[data-hero] .cp2{display:none!important}
+ [data-hero] .cp1{} 
+ .hxAll{transform:none!important;opacity:1!important;padding:18px 20px 0!important;gap:16px!important}
+ .hxAll .hW{font-size:11px!important;letter-spacing:.14em!important}
+ .hxAll h1{font-size:clamp(38px,11.2vw,50px)!important;line-height:.98!important;letter-spacing:-.045em!important}
+ .hxAll p{font-size:15.5px!important;line-height:1.5!important}
+ .hxAll a[data-mag]{height:52px!important;padding:0 26px!important;font-size:15px!important}
+ .phRow{position:relative!important;top:auto!important;transform:none!important;margin-top:34px}
+ .phRow .intro{display:block!important;position:relative;height:calc(690px * var(--pk) + 30px);padding:0!important;transform-origin:50% 40%!important}
+ .phRow{--pk:.66}
+ .phL,.phC,.phR{position:absolute!important;left:50%;top:0;margin:0!important;transform-origin:50% 0!important}
+ .phC{z-index:3!important;transform:translateX(-50%) scale(var(--pk))!important}
+ .phL{z-index:1!important;transform:translateX(calc(-50% - 27vw)) translateY(54px) rotate(-7deg) scale(calc(var(--pk) * .78))!important}
+ .phR{z-index:1!important;transform:translateX(calc(-50% + 27vw)) translateY(54px) rotate(7deg) scale(calc(var(--pk) * .78))!important}
+ .phL .st,.phR .st{filter:brightness(.97)}
+ .phRow .halo{inset:60px -30px 0!important;opacity:.45}
+ .phRow .phTilt{transform:none!important}
+ /* titres et sections */
+ section{padding-left:20px!important;padding-right:20px!important}
+ section[style*="padding: 72px"],section[style*="padding: 80px"],section[style*="padding: 96px"]{padding-top:56px!important;padding-bottom:56px!important}
+ section[data-mf]{padding-top:72px!important;padding-bottom:40px!important}
+ section[data-mf] p{font-size:clamp(28px,8.4vw,36px)!important;line-height:1.1!important}
+ h2[style*="font-size: 64px"]{font-size:clamp(38px,11vw,48px)!important;line-height:.98!important}
+ div[style*="font-size: 76px"]{font-size:60px!important}
+ #savoir div[style*="font-size: 76px"]{font-size:58px!important}
+ #essai{gap:32px!important}
+ #essai>div{flex-basis:100%!important}
+ [data-fit]{transform-origin:0 0}
+ footer{padding:32px 20px 44px!important}
+}
+@media (max-width:380px){ .phRow{--pk:.6} header.hS{padding:12px 14px!important;gap:8px!important} header.hS>div:first-child{font-size:18px!important} header.hS .lang{max-width:64px;font-size:11px!important} header.hS nav a[href="#brief"]{padding:9px 12px!important;font-size:12px!important} }
 </style>
 </head>
 <body>
@@ -285,7 +330,7 @@ html[lang=zh] body,html[lang=ar] body{font-family:Inter,'Noto Sans SC','Noto San
 </div>
 </div>
 <div class="sR" data-sc="1" data-lag="0.12" style="flex: 1 1 600px; min-width: 0; display: flex; justify-content: center">
-<div style="width: 640px; flex: none">
+<div data-fit="640" style="width: 640px; flex: none">
 <div style="position: relative; margin: 0 auto; width: 600px; padding: 14px 14px 18px; box-sizing: border-box; border-radius: 22px 22px 6px 6px; background: #0B0B0C; box-shadow: inset 0 0 0 2px #2C2C2E, 0 40px 80px -30px rgba(0,0,0,.45)">
 <div style="position: absolute; z-index: 30; top: 14px; left: 255px; width: 90px; height: 16px; border-radius: 0 0 9px 9px; background: #0B0B0C"></div>
 <div style="position: relative; width: 572px; height: 358px; border-radius: 6px; overflow: hidden; background: #000000">
@@ -517,7 +562,10 @@ const C={};
     const clamp = (v) => Math.max(0, Math.min(1, v));
     const kind = (el) => ['sL', 'sR', 'sU', 'sS', 'sM', 'sW'].find((c) => el.classList.contains(c));
     const styleFor = (k, p) => {
-      if (k === 'sL' || k === 'sR') return ['translate3d(' + ((1 - p) * (k === 'sL' ? -560 : 560)).toFixed(1) + 'px,0,0)', (p * 1.25 - 0.1).toFixed(3), ''];
+      const MOB = (window.innerWidth || 1000) <= 760;
+      if (MOB && (k === 'sL' || k === 'sR')) return ['translate3d(0,' + ((1 - p) * 48).toFixed(1) + 'px,0)', p.toFixed(3), ''];
+      const AMP = 560;
+      if (k === 'sL' || k === 'sR') return ['translate3d(' + ((1 - p) * (k === 'sL' ? -AMP : AMP)).toFixed(1) + 'px,0,0)', (p * 1.25 - 0.1).toFixed(3), ''];
       if (k === 'sU') return ['translate3d(0,' + ((1 - p) * 80).toFixed(1) + 'px,0)', p.toFixed(3), ''];
       if (k === 'sS') return ['scale(' + (0.8 + 0.2 * p).toFixed(4) + ')', p.toFixed(3), ''];
       if (k === 'sM') return ['translate3d(0,' + ((1 - p) * 110).toFixed(1) + '%,0)', '', ''];
@@ -554,7 +602,7 @@ const C={};
         it.last = it.cur; const s = styleFor(it.k, it.cur);
         if (s[0]) it.el.style.transform = s[0]; if (s[1]) it.el.style.opacity = s[1]; if (s[2]) it.el.style.clipPath = s[2];
       });
-      if (hr) {
+      if (hr && (window.innerWidth || 1000) > 760) {
         const t = clamp(-hr.top / Math.max(1, hh));
         C.hc = C.hc < 0 ? t : C.hc + (t - C.hc) * 0.12; if (Math.abs(t - C.hc) < 0.001) C.hc = t;
         C.pm.x += (P.nx - C.pm.x) * 0.06; C.pm.y += (P.ny - C.pm.y) * 0.06;
@@ -582,6 +630,8 @@ const C={};
     window.addEventListener('pointermove', C.onPtr, { passive: true });
     C.boot = setTimeout(() => { collect(); if (reduce) { C.items.forEach((it) => { it.el.style.transform = 'none'; it.el.style.opacity = '1'; it.el.style.clipPath = 'none'; }); } else { tick(); } }, 60);
   
+const fitAll=()=>document.querySelectorAll('[data-fit]').forEach((el)=>{const w=+el.dataset.fit, av=el.parentElement.clientWidth; const z=Math.min(1,av/w); el.style.zoom = z<1 ? z.toFixed(4) : '';});
+fitAll(); addEventListener('resize',fitAll);
 const SN={sneakers:'Runner Olive',tech:'Support FORMA',maison:'Bain de soleil Riviera'};let cur='sneakers',plan='u';
 const pill=(on)=>'font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 18px; border-radius: 999px; cursor: pointer; border: 1px solid '+(on?'#0A0A0A':'#D4D4D4')+'; background: '+(on?'#0A0A0A':'#FFFFFF')+'; color: '+(on?'#FFFFFF':'#0A0A0A');
 const tab=(on)=>'font: inherit; font-size: 14px; font-weight: 600; min-height: 44px; padding: 0 22px; border-radius: 999px; cursor: pointer; border: none; background: '+(on?'#0A0A0A':'transparent')+'; color: '+(on?'#FFFFFF':'#404040');
