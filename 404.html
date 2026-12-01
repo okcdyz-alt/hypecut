@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page not found | Facade Studio</title><meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:#fff;color:#0A0A0A;font:16px/1.6 Inter,system-ui,sans-serif;display:flex;flex-direction:column}
+header{max-width:1240px;width:100%;margin:0 auto;padding:22px 24px}
+.logo{font:900 24px 'Inter Tight',Inter,sans-serif;letter-spacing:-.02em;color:#0A0A0A;text-decoration:none;white-space:nowrap}.logo span{font-weight:600;font-size:.46em;letter-spacing:.32em;vertical-align:middle}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.n{font:900 clamp(96px,22vw,220px)/.9 'Inter Tight',Inter,sans-serif;letter-spacing:-.06em}
+h1{font:900 clamp(30px,5vw,52px)/1 'Inter Tight',Inter,sans-serif;letter-spacing:-.045em;margin:18px 0 10px}h1 span{color:#8A8A8A}
+p{color:#525252;margin:0 0 30px}
+a.b{text-decoration:none;color:#fff;background:#0A0A0A;padding:14px 24px;border-radius:999px;font-weight:600;font-size:15px}
+</style></head><body>
+<header><a class="logo" href="/">FACADE <span>STUDIO</span></a></header>
+<main>
+<div class="n">404</div>
+<h1 id="t1">This page doesn't exist. <span>Your store could.</span></h1>
+<p id="t2">The link may be wrong or the page has moved.</p>
+<a class="b" href="/" id="t3">Back to the home page</a>
+</main>
+<script>
+var fr=/^fr/i.test(navigator.language||'');try{var l=localStorage.getItem('facade-lang');if(l)fr=(l==='fr');}catch(e){}
+if(fr){document.documentElement.lang='fr';
+document.getElementById('t1').innerHTML="Cette page n'existe pas. <span>Ta boutique, si.</span>";
+document.getElementById('t2').textContent="Le lien est peut-être faux, ou la page a changé d'adresse.";
+document.getElementById('t3').textContent="Retour à l'accueil";document.title="Page introuvable | Facade Studio";}
+</script>
+</body></html>
