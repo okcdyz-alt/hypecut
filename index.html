@@ -173,6 +173,7 @@ html[lang=zh] body,html[lang=ar] body{font-family:Inter,'Noto Sans SC','Noto San
  [data-fit]{transform-origin:0 0}
  footer{padding:32px 20px 44px!important}
 }
+ @media (max-width:760px){ header.hS .curSel{display:none} }
 @media (max-width:380px){ .phRow{--pk:.6} header.hS{padding:12px 14px!important;gap:8px!important} header.hS>div:first-child{font-size:18px!important} header.hS .lang{max-width:64px;font-size:11px!important} header.hS nav a[href="#brief"]{padding:9px 12px!important;font-size:12px!important} }
 </style>
 </head>
@@ -188,7 +189,7 @@ html[lang=zh] body,html[lang=ar] body{font-family:Inter,'Noto Sans SC','Noto San
 <a href="#savoir" style="text-decoration: none; color: #525252">Savoir-faire</a>
 <a href="#exemples" style="text-decoration: none; color: #525252">Exemples</a>
 <a href="#prix" style="text-decoration: none; color: #525252">Prix</a>
-<select id="langSel" class="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="de">DE</option><option value="it">IT</option><option value="pt">PT</option><option value="zh">中文</option><option value="ar">العربية</option></select><a href="#brief" style="text-decoration: none; color: #FFFFFF; background: #0A0A0A; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 14px">Créer ma boutique</a>
+<select id="langSel" class="lang" aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="de">DE</option><option value="it">IT</option><option value="pt">PT</option><option value="zh">中文</option><option value="ar">العربية</option></select><select class="lang curSel" aria-label="Currency"><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option><option value="USD">$ USD</option></select><a href="#brief" style="text-decoration: none; color: #FFFFFF; background: #0A0A0A; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 14px">Créer ma boutique</a>
 </nav>
 </header>
 
@@ -454,7 +455,7 @@ html[lang=zh] body,html[lang=ar] body{font-family:Inter,'Noto Sans SC','Noto San
 <input type="hidden" name="_subject" value="Nouvelle demande Facade Studio">
 <input type="hidden" name="_captcha" value="false">
 <input type="hidden" name="_template" value="box">
-<input type="hidden" name="_next" id="bfNext"><input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
+<input type="hidden" name="_next" id="bfNext"><input type="hidden" name="devise" id="bfCur" value="EUR"><input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none">
 <div class="bf-err" id="bfErr" role="alert"></div>
 <div class="bf-nav"><button type="button" class="bf-btn ghost" id="bfPrev" hidden>Précédent</button><button type="button" class="bf-btn" id="bfNext2">Suivant</button><button type="submit" class="bf-btn" id="bfSend" hidden>Envoyer ma demande</button></div>
 <div class="bf-fallback" id="bfFb" hidden>
@@ -511,6 +512,7 @@ html[lang=zh] body,html[lang=ar] body{font-family:Inter,'Noto Sans SC','Noto San
 <button type="button" id="tabU">À l'unité</button>
 <button type="button" id="tabS">Abonnement</button>
 </div>
+<select class="lang curSel" aria-label="Currency" style="margin-top:-14px"><option value="EUR">€ EUR</option><option value="GBP">£ GBP</option><option value="USD">$ USD</option></select>
 <div class="sU" data-sc="1" data-lag="0.21" style="width: 100%; max-width: 520px; border: 1px solid #D4D4D4; border-radius: 30px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; background: #FAFAFA">
 <div data-if="isUnit">
 <div style="display: flex; flex-direction: column; gap: 16px">
@@ -679,9 +681,32 @@ const I18N={"langs": ["en", "fr", "es", "de", "it", "pt", "zh", "ar"], "d": {"Sa
    if(C.mfs){C.mfs.forEach((m)=>{m.words=Array.from(m.sec.querySelectorAll('.mw'));m.lit=-1;});}}
   const sel=document.getElementById('langSel');if(sel)sel.value=l;
   if(window.bfShow)window.bfShow();
+  if(window.curApply)window.curApply();
   try{localStorage.setItem('facade-lang',l);}catch(e){}}
+ window.reLang=()=>apply(lang);
  const sel=document.getElementById('langSel');if(sel)sel.addEventListener('change',()=>apply(sel.value));
  apply(lang);
+})();
+
+/* devises : euro, livre sterling, dollar américain (prix arrondis, fixes) */
+(function(){
+ const P={GBP:{s:'£',25:22,20:18,10:9},USD:{s:'$',25:29,20:24,10:12}};
+ const GB=['Europe/London','Europe/Belfast','Europe/Jersey','Europe/Guernsey','Europe/Isle_of_Man','Europe/Gibraltar'];
+ const EURAM=['America/Martinique','America/Guadeloupe','America/Cayenne','America/Miquelon','America/St_Barthelemy','America/Marigot'];
+ let cur='EUR';
+ try{const s=localStorage.getItem('facade-cur');if(s&&(s==='EUR'||P[s]))cur=s;else{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
+  if(GB.includes(tz))cur='GBP';else if((/^America\//.test(tz)&&!EURAM.includes(tz))||/^(Australia|Pacific|Asia)\//.test(tz))cur='USD';}}catch(e){}
+ const orig=new WeakMap();
+ const conv=(t)=>{if(cur==='EUR')return t;const c=P[cur],f=(plus,n,m)=>c[+n]?plus+c.s+c[+n]:m;
+  return t.replace(/(\+?)€\s?(\d+)(?![\d.,])/g,(m,p,n)=>f(p,n,m)).replace(/(\+?)(\d+)\s?€/g,(m,p,n)=>f(p,n,m)).replace(/([(（])€([)）])/g,(m,a,b)=>a+c.s+b);};
+ window.curApply=function(){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:(n)=>{const p=n.parentElement;if(!p||p.closest('script,style,select'))return NodeFilter.FILTER_REJECT;return /[€£$]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  const list=[];while(w.nextNode())list.push(w.currentNode);
+  list.forEach((n)=>{const o=orig.get(n);const src=o&&n.nodeValue===o.out?o.src:n.nodeValue;const out=conv(src);if(out!==n.nodeValue)n.nodeValue=out;orig.set(n,{src,out});});
+  document.querySelectorAll('.curSel').forEach((x)=>{x.value=cur;});
+  const h=document.getElementById('bfCur');if(h)h.value=cur;};
+ document.querySelectorAll('.curSel').forEach((sel)=>sel.addEventListener('change',()=>{cur=sel.value;try{localStorage.setItem('facade-cur',cur);}catch(e){}if(window.reLang)window.reLang();else window.curApply();}));
+ window.curApply();
 })();
 
 /* questionnaire de demande */
