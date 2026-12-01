@@ -605,7 +605,9 @@ const C={};
         if (key !== C.pmLast && hr.bottom > 0) {
           C.pmLast = key; const h = C.hc, h1 = clamp(h / 0.5), h3 = clamp((h - 0.45) / 0.35), mx = C.pm.x, my = C.pm.y;
           if (C.hx) { C.hx.style.transform = 'translate3d(0,' + (h * -220).toFixed(1) + 'px,0)'; C.hx.style.opacity = clamp(1 - h * 3.4).toFixed(3); }
-          if (C.row) C.row.style.transform = 'translate3d(0,' + (h1 * -270).toFixed(1) + 'px,0)';
+          /* phones fully visible at the end of the hero: scale the row to the window height */
+          const fk = Math.max(0.55, Math.min(1, (H - 240) / 790));
+          if (C.row) { C.row.style.transformOrigin = '50% 0'; C.row.style.transform = 'translate3d(0,' + (h1 * -270).toFixed(1) + 'px,0) scale(' + fk.toFixed(4) + ')'; }
           if (C.pC) C.pC.style.transform = 'translate3d(' + (mx * 12).toFixed(1) + 'px,' + (my * 8).toFixed(1) + 'px,0) scale(' + (1 + h3 * 0.06).toFixed(4) + ')';
           if (C.pL) C.pL.style.transform = 'translate3d(' + (mx * 26 - 50 * h3).toFixed(1) + 'px,' + (my * 14).toFixed(1) + 'px,0) rotateY(' + (18 * h3).toFixed(2) + 'deg) scale(' + (1 - 0.06 * h3).toFixed(4) + ')';
           if (C.pR) C.pR.style.transform = 'translate3d(' + (mx * 26 + 50 * h3).toFixed(1) + 'px,' + (my * 14).toFixed(1) + 'px,0) rotateY(' + (-18 * h3).toFixed(2) + 'deg) scale(' + (1 - 0.06 * h3).toFixed(4) + ')';
@@ -623,6 +625,7 @@ const C={};
     };
     C.onPtr = (e) => { C.ptr = { x: e.clientX, y: e.clientY, nx: e.clientX / (window.innerWidth || 1) * 2 - 1, ny: e.clientY / (window.innerHeight || 1) * 2 - 1 }; };
     window.addEventListener('pointermove', C.onPtr, { passive: true });
+    window.addEventListener('resize', () => { C.pmLast = ''; }, { passive: true });
     C.boot = setTimeout(() => { collect(); if (reduce) { C.items.forEach((it) => { it.el.style.transform = 'none'; it.el.style.opacity = '1'; it.el.style.clipPath = 'none'; }); } else { tick(); } }, 60);
   
 const fitAll=()=>document.querySelectorAll('[data-fit]').forEach((el)=>{const w=+el.dataset.fit, av=el.parentElement.clientWidth; const z=Math.min(1,av/w); el.style.zoom = z<1 ? z.toFixed(4) : '';});
