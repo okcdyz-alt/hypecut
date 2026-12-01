@@ -1449,6 +1449,12 @@ Réponds UNIQUEMENT avec un objet JSON : {"titre": "42 caractères max, sans has
     if (!S._admBound) {
       S._admBound = true;
       $('#admRefresh').addEventListener('click', renderAdmin);
+      $$('#admSite button').forEach((b) => b.addEventListener('click', () => {
+        S.admSite = b.dataset.site; $$('#admSite button').forEach((x) => x.classList.toggle('active', x === b));
+        $('#admHc').classList.toggle('hidden', S.admSite === 'fs'); $('#admFsWrap').classList.toggle('hidden', S.admSite !== 'fs');
+        if (S.admSite === 'fs') renderAdminFacade();
+      }));
+      $$('#fsDays button').forEach((b) => b.addEventListener('click', () => { S.fsDays = +b.dataset.d; $$('#fsDays button').forEach((x) => x.classList.toggle('active', x === b)); renderAdminFacade(); }));
       $('#admGo').addEventListener('click', searchAdminUsers);
       $('#bgAdd').addEventListener('click', addBackground);
       $$('#ugcFilter button').forEach((b) => b.addEventListener('click', () => { $$('#ugcFilter button').forEach((x) => x.classList.toggle('active', x === b)); S.ugcStatus = b.dataset.s; renderAdminUgc(); }));
@@ -1456,6 +1462,7 @@ Réponds UNIQUEMENT avec un objet JSON : {"titre": "42 caractères max, sans has
       $('#admQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchAdminUsers(); });
       searchAdminUsers();
     }
+    if (S.admSite === 'fs') renderAdminFacade();
     renderAdminUgc();
     renderAdminChallenges();
     renderAdminMail();
@@ -1476,6 +1483,34 @@ Réponds UNIQUEMENT avec un objet JSON : {"titre": "42 caractères max, sans has
         ${h.lastJobErrors?.length ? `<div class="card" style="margin-top:12px"><b>Dernières analyses en échec</b><div class="table-scroll"><table class="adm-table"><thead><tr><th>Date</th><th>Compte</th><th>Source</th><th>Raison</th></tr></thead><tbody>${h.lastJobErrors.map((e) => `<tr><td class="bad-dot nowrap">${esc(new Date(e.at.replace(' ', 'T') + 'Z').toLocaleString(LOC))}</td><td>${esc(e.email || '—')}</td><td>${/^https?:/.test(e.source) ? `<a href="${esc(e.source)}" target="_blank" rel="noopener noreferrer">${esc(hostOf(e.source))} ↗</a>` : esc(e.source)}</td><td>${esc(e.reason)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
         ${h.lastErrors.length ? `<div class="card" style="margin-top:12px"><b>Dernières erreurs d’export</b><table class="adm-table"><tbody>${h.lastErrors.map((e) => `<tr><td class="bad-dot">${esc(new Date(e.created_at.replace(' ', 'T') + 'Z').toLocaleString(LOC))}</td><td>${esc(e.message || '')}</td></tr>`).join('')}</tbody></table></div>` : `<p class="hint ok-dot">Aucune erreur d’export récente.</p>`}`;
       bindChart('chU'); bindChart('chC');
+    } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  }
+
+  // admin : Facade Studio (facadestudio.store)
+  async function renderAdminFacade() {
+    const box = $('#admFs'); if (!box) return;
+    try {
+      const d = await api('api/admin/facade?days=' + (S.fsDays || 30));
+      const tiles = (arr) => `<div class="tiles">${arr.map(([v, k, warn]) => `<div class="tile ${warn ? 'warn' : ''}"><div class="v">${v}</div><div class="k">${esc(k)}</div></div>`).join('')}</div>`;
+      const pct = (a, b) => (b ? `${Math.round((100 * a) / b)} %` : '—');
+      const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}` : `${s} s`);
+      const table = (title, rows, fmtK = (k) => k) => `<div class="card" style="margin-top:12px"><b>${esc(title)}</b>${rows.length ? `<table class="adm-table"><tbody>${rows.map((r) => `<tr><td>${esc(fmtK(r.k))}</td><td>${nf(r.n)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">Pas encore de données.</p>'}</div>`;
+      const DEV = { mobile: 'Téléphone', tablet: 'Tablette', desktop: 'Ordinateur', '?': 'Inconnu' };
+      const LANG = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', pt: 'Portugais', zh: 'Chinois', ar: 'Arabe', '?': 'Inconnue' };
+      const f = d.funnel, e = d.engagement, P = `sur ${d.days} jours`;
+      box.innerHTML = `
+        <h3 class="adm-h">Visites</h3>
+        ${tiles([[nf(d.visits.today), 'visites aujourd’hui'], [nf(d.visits.week), 'visites sur 7 jours'], [nf(d.visits.period), `visites ${P}`], [nf(d.visits.all), 'visites au total'], [dur(e.avgTimeS), 'temps moyen sur la page'], [`${e.avgDepth} %`, 'de la page parcourue en moyenne'], [`${e.bottomPct} %`, 'des visiteurs vont jusqu’en bas']])}
+        <div class="charts2">${barChart('chFsV', 'Visites par jour', '14 derniers jours', d.visits.perDay)}${barChart('chFsS', 'Demandes envoyées par jour', '14 derniers jours', d.visits.sentPerDay)}</div>
+        <h3 class="adm-h">Du visiteur à la demande</h3>
+        ${tiles([[nf(f.visits), `visiteurs ${P}`], [nf(f.cta), `ont cliqué sur un bouton (${pct(f.cta, f.visits)})`], [nf(f.started), `ont commencé le formulaire (${pct(f.started, f.visits)})`], [nf(f.sent), `ont envoyé une demande (${pct(f.sent, f.visits)})`]])}
+        <p class="hint">Les demandes elles-mêmes (produit, e-mail, photos) arrivent dans ta boîte mail : rien de personnel n’est enregistré ici.</p>
+        <h3 class="adm-h">D’où viennent les visiteurs</h3>
+        <div class="charts2">${table('Sources', d.sources)}${table('Pays (estimé)', d.regions)}</div>
+        <div class="charts2">${table('Langue du navigateur', d.langs, (k) => LANG[k] || k)}${table('Appareil', d.devices, (k) => DEV[k] || k)}</div>
+        ${table('Boutons cliqués', d.ctas)}
+        <div class="card" style="margin-top:12px"><b>Dernières demandes envoyées</b>${d.recentSent.length ? `<div class="table-scroll"><table class="adm-table"><thead><tr><th>Date</th><th>Pays</th><th>Langue</th><th>Appareil</th><th>Source</th></tr></thead><tbody>${d.recentSent.map((r) => `<tr><td class="nowrap">${esc(new Date(r.at.replace(' ', 'T') + 'Z').toLocaleString(LOC))}</td><td>${esc(r.country)}</td><td>${esc(LANG[r.lang] || r.lang || '—')}</td><td>${esc(DEV[r.dev] || '—')}</td><td>${esc(r.src || 'Accès direct')}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">Aucune demande pour l’instant.</p>'}</div>`;
+      bindChart('chFsV'); bindChart('chFsS');
     } catch (e) { box.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   }
 

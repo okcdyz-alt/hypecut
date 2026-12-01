@@ -273,6 +273,13 @@
   <section class="view hidden" id="view-admin">
     <span class="eyebrow">Admin</span>
     <div class="adm-head"><h2 class="page-title">Tableau de bord</h2><button class="btn ghost sm" id="admRefresh">↻ Actualiser</button></div>
+    <div class="seg adm-site" id="admSite"><button data-site="hc" class="active">HYPECUT</button><button data-site="fs">Facade Studio</button></div>
+    <div id="admFsWrap" class="hidden">
+      <div class="adm-head" style="margin-top:18px"><p class="hint" style="margin:0">Visites de <a href="https://facadestudio.store" target="_blank" rel="noopener">facadestudio.store</a>, mesurées sans cookie et sans adresse IP. Le pays est déduit du fuseau horaire du navigateur.</p>
+      <div class="seg" id="fsDays"><button data-d="7">7 j</button><button data-d="30" class="active">30 j</button><button data-d="90">90 j</button></div></div>
+      <div id="admFs"><p class="hint">Chargement…</p></div>
+    </div>
+    <div id="admHc">
     <div id="admBody"><p class="hint">Chargement…</p></div>
     <h3 class="adm-h">Vidéos satisfaisantes (bibliothèque)</h3>
     <div class="card">
@@ -308,6 +315,7 @@
     <div class="card">
       <div class="adm-search"><input type="search" id="admQ" placeholder="Rechercher un e-mail…" aria-label="Rechercher un compte"><button class="btn primary sm" id="admGo">Rechercher</button></div>
       <div id="admUsers"></div>
+    </div>
     </div>
   </section>
 

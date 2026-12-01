@@ -21,6 +21,7 @@ const challenge = require('./lib/challenge');
 const mail = require('./lib/mail');
 const admin = require('./lib/admin');
 const library = require('./lib/library');
+const facade = require('./lib/facade');
 const Layouts = require('./public/layouts');
 const SubStyles = require('./public/substyles');
 
@@ -177,6 +178,18 @@ route('POST', '/api/ugc', async (req, res) => {
 });
 route('POST', '/api/ugc/:id/recount', (req, res, { params }) => { const u = requireUser(req); ok(res, { submission: ugc.requestRecount(u.id, params.id) }); });
 function requireAdmin(req) { const u = requireUser(req); if (!admin.isAdmin(u)) throw auth.httpError(403, 'Accès réservé.'); return u; }
+// ---------- Facade Studio (facadestudio.store) : statistiques anonymes ----------
+route('POST', '/api/fs/t', async (req, res) => {
+  const o = req.headers.origin;
+  if (o && !facade.ORIGINS.includes(o)) throw auth.httpError(403, 'Origine refusée.');
+  const cors = { 'Access-Control-Allow-Origin': o || facade.ORIGINS[0], Vary: 'Origin' };
+  if (auth.rateLimit('fs:' + clientIp(req), 600, 3600e3)) {
+    let b = null; try { b = JSON.parse(await readBody(req, 4096)); } catch {}
+    try { facade.track(b); } catch (e) { console.warn('[facade]', e.message); }
+  }
+  res.writeHead(204, { ...cors, 'Cache-Control': 'no-store' }); res.end();
+});
+route('GET', '/api/admin/facade', (req, res, { url }) => { requireAdmin(req); ok(res, facade.stats(+url.searchParams.get('days') || 30)); });
 route('GET', '/api/admin/stats', (req, res) => { requireAdmin(req); ok(res, { ...admin.stats(jobs.queueState), disk: jobs.storage.info() }); });
 route('GET', '/api/admin/users', (req, res, { url }) => { requireAdmin(req); ok(res, { users: admin.searchUsers(url.searchParams.get('q')) }); });
 route('POST', '/api/admin/users/:id', async (req, res, { params }) => {
@@ -401,7 +414,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/api/')) {
       // Protection CSRF simple : les requêtes qui modifient doivent venir du site lui-même
-      if (!['GET', 'HEAD'].includes(req.method) && url.pathname !== '/api/stripe/webhook') {
+      if (!['GET', 'HEAD'].includes(req.method) && url.pathname !== '/api/stripe/webhook' && url.pathname !== '/api/fs/t') {
         const origin = req.headers.origin;
         if (origin && origin !== PUBLIC_URL && !origin.startsWith('http://localhost')) throw auth.httpError(403, 'Origine refusée.');
       }

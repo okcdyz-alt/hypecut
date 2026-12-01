@@ -72,6 +72,7 @@ lib/sources.js       téléchargement (lien direct protégé, yt-dlp)
 lib/cloudinary.js    stockage, diffusion, recadrage IA
 lib/ai.js            titres, légendes et hashtags (Claude)
 lib/stripe.js        paiement, abonnements, webhook
+lib/facade.js        statistiques anonymes de facadestudio.store (onglet « Facade Studio » de l’admin)
 public/              site (HTML, CSS, JS) ; scoring.js et layouts.js servent aussi au serveur
 ```
 
