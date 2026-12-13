@@ -801,7 +801,11 @@ vips.forEach((v,i)=>{v.ch.position.set(VSP[i][0],5.45,VSP[i][1]);v.pose='dance';
 resize();ui();drawLikes();
 $('load').textContent='';$('go').disabled=false;
 requestAnimationFrame(frame);
-if(LIVE){liveConnect();$('go').onclick();let lastSt='';setInterval(()=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{});const st=AC?AC.state:'aucun';if(st!==lastSt){lastSt=st;diag('musique : '+st+' | '+navigator.userAgent.slice(0,120))}},2000);
+if(LIVE){const tapH=document.createElement('div');tapH.textContent='Touche l\u2019écran pour activer le son';tapH.style.cssText='position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:99;padding:14px 22px;border-radius:99px;background:#ff4fa3;color:#2a0418;font:800 18px Rubik,system-ui,sans-serif;box-shadow:0 0 24px #ff4fa3aa';document.body.appendChild(tapH);
+  const unlock=()=>{if(AC)AC.resume().catch(()=>{});Object.values(CL).forEach(a=>{if(!a.paused)return;a.muted=true;a.play().then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false})});setTimeout(()=>{if(AC&&AC.state==='running'){tapH.remove();diag('son débloqué au toucher')}},300)};
+  addEventListener('pointerdown',unlock);addEventListener('touchend',unlock);
+  setInterval(()=>{if(AC&&AC.state==='running'&&tapH.isConnected)tapH.remove()},1000);
+  liveConnect();$('go').onclick();let lastSt='';setInterval(()=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{});const st=AC?AC.state:'aucun';if(st!==lastSt){lastSt=st;diag('musique : '+st+' | '+navigator.userAgent.slice(0,120))}},2000);
   setInterval(()=>diag('ping musique='+(AC?AC.state:'aucun')+' volume='+($('music').checked?'on':'off')),60000)}
 $('snd').onclick=()=>{AC&&AC.resume();$('snd').hidden=true;play('open')};
 </script>
