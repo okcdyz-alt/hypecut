@@ -591,10 +591,10 @@ function line(k){const pool=[...Array(8).keys()].filter(i=>!used[k].includes(i))
 function sayTTS(t){return new Promise(res=>{const s=window.speechSynthesis;if(!s){res();return}const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=s.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=()=>res();setTimeout(res,9000);s.speak(u)})}
 /* musique d'ambiance synthétisée, étouffée derrière les murs */
 let AC=null,mGain,mLP,t0=0;const BPM=122;
-function duck(){if(!AC)return;const v=!$('music').checked?0:partyOn?(partyURL?0:(speaking?.3:.85)):(speaking?.18:.5);mGain.gain.setTargetAtTime(v,AC.currentTime,.15)}
+function duck(){if(!AC)return;const v=!$('music').checked?0:partyOn?(partyURL?0:(speaking?.35:1)):(speaking?.25:.75);mGain.gain.setTargetAtTime(v,AC.currentTime,.15)}
 function startMusic(){
   AC=new (window.AudioContext||window.webkitAudioContext)();const out=AC.createGain();out.gain.value=.9;out.connect(AC.destination);
-  mLP=AC.createBiquadFilter();mLP.type='lowpass';mLP.frequency.value=650;mLP.Q.value=.7;mGain=AC.createGain();mGain.gain.value=.5;mLP.connect(mGain);mGain.connect(out);
+  mLP=AC.createBiquadFilter();mLP.type='lowpass';mLP.frequency.value=1400;mLP.Q.value=.7;mGain=AC.createGain();mGain.gain.value=.5;mLP.connect(mGain);mGain.connect(out);
   const nb=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
   const env=(node,t,a,d)=>{node.gain.setValueAtTime(0,t);node.gain.linearRampToValueAtTime(a,t+.005);node.gain.exponentialRampToValueAtTime(.0001,t+d)};
   const kick=t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(g,t,1,.32);o.connect(g);g.connect(mLP);o.start(t);o.stop(t+.35)};
@@ -709,7 +709,7 @@ function frame(){
   if(started)next();
   // porte
   doorOpen+=(doorTarget-doorOpen)*Math.min(1,dt*5);doors.forEach(d=>d.p.rotation.y=-d.s*doorOpen*1.45);ropeClosed.visible=doorOpen<.4;ropeOpen.visible=!ropeClosed.visible;
-  doorLight.intensity=5+doorOpen*12;if(mLP)mLP.frequency.setTargetAtTime(partyOn?6000:650+doorOpen*3800,AC.currentTime,.2);
+  doorLight.intensity=5+doorOpen*12;if(mLP)mLP.frequency.setTargetAtTime(partyOn?7000:1400+doorOpen*4000,AC.currentTime,.2);
   // piste
   const c=new THREE.Color(),cols=['#ff4fa3','#3ee6e0','#ffd23f','#7c5cff'];const bi=Math.floor(beat);
   for(let i=0;i<tiles.count;i++){c.set(cols[(i+bi)%4]).multiplyScalar(((i*7+bi)%3===0)?1.6:.45);tiles.setColorAt(i,c)}tiles.instanceColor.needsUpdate=true;
@@ -795,7 +795,7 @@ vips.forEach((v,i)=>{v.ch.position.set(VSP[i][0],5.45,VSP[i][1]);v.pose='dance';
 resize();ui();drawLikes();
 $('load').textContent='';$('go').disabled=false;
 requestAnimationFrame(frame);
-if(LIVE){liveConnect();$('go').onclick();setTimeout(()=>{if(AC&&AC.state!=='running')$('snd').hidden=false},1500)}
+if(LIVE){liveConnect();$('go').onclick();setInterval(()=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{})},2000)}
 $('snd').onclick=()=>{AC&&AC.resume();$('snd').hidden=true;play('open')};
 </script>
 </body>

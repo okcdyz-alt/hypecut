@@ -69,8 +69,20 @@ const GIFTS = [
 const kindOf = name => (GIFTS.find(([re]) => re.test(name || '')) || [])[1] || null;
 const pendingSong = new Map();          // pseudo -> moment où le cadeau a été envoyé
 
-const pic = d => d.profilePictureUrl || d.user?.profilePictureUrl || d.user?.profilePicture?.url?.[0] || d.user?.profilePicture?.urls?.[0] || null;
-const who = d => d.uniqueId || d.user?.uniqueId || d.nickname || 'invite';
+// recherche tolérante : les champs changent selon les versions de TikTok et de la bibliothèque
+function dig(o, test, depth = 0) {
+  if (!o || typeof o !== 'object' || depth > 5) return undefined;
+  for (const [k, v] of Object.entries(o)) { const r = test(k, v); if (r !== undefined) return r; }
+  for (const v of Object.values(o)) { const r = dig(v, test, depth + 1); if (r !== undefined) return r; }
+}
+const str = v => typeof v === 'string' && v.trim() ? v.trim() : undefined;
+const who = d => str(d.uniqueId) || str(d.user?.uniqueId) || dig(d.user || d, (k, v) => /^(uniqueId|displayId|unique_id)$/.test(k) ? str(v) : undefined) || str(d.user?.nickname) || str(d.nickname) || 'invite';
+const pic = d => str(d.profilePictureUrl) || dig(d.user || d, (k, v) => {
+  if (/^(profilePictureUrl)$/.test(k)) return str(v);
+  if (/^(url|urlList|urls)$/i.test(k) && Array.isArray(v)) return v.find(u => typeof u === 'string' && /^https?:/.test(u) && /avatar|tos|p16|p19|p77/.test(u)) || undefined;
+}) || null;
+const text = d => str(d.comment) || str(d.content) || str(d.common?.describe) || '';
+const giftName = d => str(d.giftName) || str(d.giftDetails?.giftName) || str(d.extendedGiftInfo?.name) || dig(d, (k, v) => /^(giftName|name)$/.test(k) && typeof v === 'string' && v.length < 40 ? str(v) : undefined);
 
 /* ---------- connexion au live ---------- */
 let conn = null, retry = null, logged = { chat: 0, gift: 0, like: 0 };
@@ -86,24 +98,24 @@ function connect() {
     retry = setTimeout(connect, 20000);
   });
   conn.on('chat', d => {
-    if (logged.chat++ < 3) console.log('chat', JSON.stringify(d).slice(0, 400));
-    const name = who(d), msg = String(d.comment || '').trim(); if (!msg) return;
+    if (logged.chat++ < 3) console.log('chat', who(d), '|', text(d), '|', pic(d) ? 'photo ok' : 'pas de photo', '| clés:', Object.keys(d).join(','), '| user:', Object.keys(d.user || {}).join(','));
+    const name = who(d), msg = text(d); if (!msg) return;
     const t = pendingSong.get(name);
     if (t && Date.now() - t < 120000) { pendingSong.delete(name); broadcast({ t: 'gift', name, kind: 'parfum', title: msg, pic: pic(d) }); return; }
     broadcast({ t: 'chat', name, msg, pic: pic(d) });
   });
   conn.on('gift', d => {
-    if (logged.gift++ < 3) console.log('gift', JSON.stringify(d).slice(0, 600));
-    const gname = d.giftName || d.extendedGiftInfo?.name || d.giftDetails?.giftName;
+    if (logged.gift++ < 5) console.log('gift', who(d), '|', giftName(d), '| type', d.giftType, '| fin', d.repeatEnd, '| x', d.repeatCount, '| clés:', Object.keys(d).join(','));
+    const gname = giftName(d);
     if (d.giftType === 1 && !d.repeatEnd) return;               // série en cours : on attend la fin
     const kind = kindOf(gname); if (!kind) return;
-    const name = who(d), n = Math.max(1, d.repeatCount || 1);
+    const name = who(d), n = Math.max(1, d.repeatCount || d.comboCount || 1);
     if (kind === 'parfum') { pendingSong.set(name, Date.now()); broadcast({ t: 'songAsk', name, pic: pic(d) }); return; }
     broadcast({ t: 'gift', name, kind, count: n, pic: pic(d) });
   });
   conn.on('like', d => {
     if (logged.like++ < 2) console.log('like', JSON.stringify(d).slice(0, 300));
-    broadcast({ t: 'likes', n: d.likeCount || 1 });
+    broadcast({ t: 'likes', n: d.likeCount || d.count || 1 });
   });
   const down = () => { state.live = false; broadcast({ t: 'status', live: false, user: USER }); retry = setTimeout(connect, 20000); };
   conn.on('streamEnd', () => { console.log('Live terminé'); down(); });
