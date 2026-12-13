@@ -802,7 +802,7 @@ resize();ui();drawLikes();
 $('load').textContent='';$('go').disabled=false;
 requestAnimationFrame(frame);
 if(LIVE){const tapH=document.createElement('div');tapH.textContent='Touche l\u2019écran pour activer le son';tapH.style.cssText='position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:99;padding:14px 22px;border-radius:99px;background:#ff4fa3;color:#2a0418;font:800 18px Rubik,system-ui,sans-serif;box-shadow:0 0 24px #ff4fa3aa';document.body.appendChild(tapH);
-  const unlock=()=>{if(AC)AC.resume().catch(()=>{});Object.values(CL).forEach(a=>{if(!a.paused)return;a.muted=true;a.play().then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false})});setTimeout(()=>{if(AC&&AC.state==='running'){tapH.remove();diag('son débloqué au toucher')}},300)};
+  const unlock=()=>{if(AC)AC.resume().catch(()=>{});'a0,a1,a2,a3,a4,a5,a6,a7,donut,empty,f0,f1,f10,f11,f12,f13,f14,f15,f2,f3,f4,f5,f6,f7,f8,f9,fight0,fight1,fight2,g0,g1,g10,g11,g12,g13,g14,g15,g2,g3,g4,g5,g6,g7,g8,g9,galaxy,mask,music,open,party,r0,r1,r2,r3,r4,r5,r6,r7,rose,vip'.split(',').forEach(clip);Object.values(CL).forEach(a=>{if(!a.paused)return;a.muted=true;a.play().then(()=>{a.pause();a.muted=false}).catch(()=>{a.muted=false})});setTimeout(()=>{if(AC&&AC.state==='running'){tapH.remove();diag('son débloqué au toucher')}},300)};
   addEventListener('pointerdown',unlock);addEventListener('touchend',unlock);
   setInterval(()=>{if(AC&&AC.state==='running'&&tapH.isConnected)tapH.remove()},1000);
   liveConnect();$('go').onclick();let lastSt='';setInterval(()=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{});const st=AC?AC.state:'aucun';if(st!==lastSt){lastSt=st;diag('musique : '+st+' | '+navigator.userAgent.slice(0,120))}},2000);
