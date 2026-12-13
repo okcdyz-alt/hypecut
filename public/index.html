@@ -585,14 +585,15 @@ function pop(text,o){const p=o.ch.position;popAt(text,p.x,2.6,p.z)}
 
 /* ---------- son ---------- */
 const CL={};const clip=n=>CL[n]||(CL[n]=Object.assign(new Audio('audio/'+n+'.mp3'),{preload:'auto'}));
-let voiceChain=Promise.resolve(),speaking=0;
-function play(n){return voiceChain=voiceChain.then(()=>new Promise(res=>{const a=clip(n);let done=false;const f=()=>{if(!done){done=true;speaking--;duck();res()}};speaking++;duck();a.currentTime=0;a.onended=f;a.onerror=()=>{diag('voix '+n+' erreur de fichier');f()};setTimeout(f,9000);a.play().then(()=>diag('voix '+n+' jouée')).catch(e=>{diag('voix '+n+' bloquée : '+(e&&e.name));f()})}))}
+let voiceChain=Promise.resolve(),speaking=0,REMOTE=false,lastF=0;
+const sndQ=[];function sndOut(m){if(typeof LIVE==='undefined'||!LIVE)return;m=Object.assign({t:'snd'},m);if(typeof WS!=='undefined'&&WS&&WS.readyState===1)wsSend(m);else if(m.k==='clip'&&sndQ.length<10)sndQ.push(m)}
+function play(n){return voiceChain=voiceChain.then(()=>new Promise(res=>{const a=clip(n);let done=false;const f=()=>{if(!done){done=true;speaking--;duck();res()}};speaking++;duck();a.currentTime=0;a.volume=REMOTE?0:1;sndOut({k:'clip',n});a.onended=f;a.onerror=()=>{diag('voix '+n+' erreur de fichier');f()};setTimeout(f,9000);a.play().then(()=>diag('voix '+n+' jouée')).catch(e=>{diag('voix '+n+' bloquée : '+(e&&e.name));f()})}))}
 const used={a:[],r:[]};
 function line(k){const pool=[...Array(8).keys()].filter(i=>!used[k].includes(i));const i=pick(pool);used[k].push(i);if(used[k].length>4)used[k].shift();return k+i}
-function sayTTS(t){return new Promise(res=>{const s=window.speechSynthesis;if(!s){res();return}const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=s.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=()=>res();setTimeout(res,9000);s.speak(u)})}
+function sayTTS(t){if(REMOTE){sndOut({k:'tts',text:t});return wait(900+t.length*55)}return new Promise(res=>{const s=window.speechSynthesis;if(!s){res();return}const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=s.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=()=>res();setTimeout(res,9000);s.speak(u)})}
 /* musique d'ambiance synthétisée, étouffée derrière les murs */
 let AC=null,mGain,mLP,t0=0;const BPM=122;
-function duck(){if(!AC)return;const v=!$('music').checked?0:partyOn?(partyURL?0:(speaking?.35:1)):(speaking?.25:.75);mGain.gain.setTargetAtTime(v,AC.currentTime,.15)}
+function duck(){const v=!$('music').checked?0:partyOn?(partyURL?0:(speaking?.35:1)):(speaking?.25:.75);sndOut({k:'mix',v});if(!AC)return;mGain.gain.setTargetAtTime(REMOTE?0:v,AC.currentTime,.15)}
 function startMusic(){
   AC=new (window.AudioContext||window.webkitAudioContext)();const out=AC.createGain();out.gain.value=.9;out.connect(AC.destination);
   mLP=AC.createBiquadFilter();mLP.type='lowpass';mLP.frequency.value=1400;mLP.Q.value=.7;mGain=AC.createGain();mGain.gain.value=.5;mLP.connect(mGain);mGain.connect(out);
@@ -662,9 +663,9 @@ async function party(){hot('likes');
   if(partyOn||!started)return;partyOn=true;lastParty=T;camMode='wide';$('party').classList.add('on');duck();
   for(let k=0;k<8;k++)setTimeout(()=>firework(R(-6,6),R(10,14),R(-14,-10)),k*700);
   await play('party');
-  let a=null;if(partyURL){a=new Audio(partyURL);a.volume=1;a.play().catch(()=>{})}
+  let a=null;if(partyURL){a=new Audio(partyURL);a.volume=REMOTE?0:1;a.play().catch(()=>{});sndOut({k:'party',on:true,url:partyURL})}
   duck();await wait(45000);
-  if(a){for(let v=10;v>=0;v--){a.volume=v/10;await wait(150)}a.pause()}
+  if(a){sndOut({k:'party',on:false});for(let v=10;v>=0;v--){a.volume=REMOTE?0:v/10;await wait(150)}a.pause()}
   partyOn=false;$('party').classList.remove('on');duck();ui();
 }
 /* bagarre éclair */
@@ -672,7 +673,7 @@ const cloud=new THREE.Group();cloud.visible=false;scene.add(cloud);
 {for(let i=0;i<11;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(R(.32,.55),12,10),M(pick(['#ffffff','#efe8ff','#dcd2f2'])));m.userData.o=[R(-.8,.8),R(-.5,.7),R(-.4,.4),R(0,6)];cloud.add(m)}
  for(let i=0;i<4;i++){const st=new THREE.Mesh(new THREE.OctahedronGeometry(.13),new THREE.MeshBasicMaterial({color:hdr('#ffd23f',2.4)}));st.userData.star=i;cloud.add(st)}}
 const brawlers=[],flyers=[];
-function hit(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(50,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.2)}
+function hit(){sndOut({k:'hit'});if(!AC||REMOTE)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(50,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.2)}
 async function fight(o){
   lastFight=T;const b=bouncer.ch.position;o.charge=[b.x-.7,b.z+.55];o.pose='walk';brawlers.push(o);camMode='close';
   await wait(500);
@@ -711,7 +712,7 @@ function frame(){
   if(started)next();
   // porte
   doorOpen+=(doorTarget-doorOpen)*Math.min(1,dt*5);doors.forEach(d=>d.p.rotation.y=-d.s*doorOpen*1.45);ropeClosed.visible=doorOpen<.4;ropeOpen.visible=!ropeClosed.visible;
-  doorLight.intensity=5+doorOpen*12;if(mLP)mLP.frequency.setTargetAtTime(partyOn?7000:1400+doorOpen*4000,AC.currentTime,.2);
+  doorLight.intensity=5+doorOpen*12;{const f=partyOn?7000:1400+doorOpen*4000;if(Math.abs(f-lastF)>250||(f!==lastF&&(f===1400||f===7000))){lastF=f;sndOut({k:'filt',f})}if(mLP)mLP.frequency.setTargetAtTime(f,AC.currentTime,.2)}
   // piste
   const c=new THREE.Color(),cols=['#ff4fa3','#3ee6e0','#ffd23f','#7c5cff'];const bi=Math.floor(beat);
   if(!LOWQ||(Math.floor(T*30)%2===0))for(let i=0;i<tiles.count;i++){c.set(cols[(i+bi)%4]).multiplyScalar(((i*7+bi)%3===0)?1.6:.45);tiles.setColorAt(i,c)}tiles.instanceColor.needsUpdate=true;
@@ -769,13 +770,14 @@ function wsSend(m){try{if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}catch
 function showReq(t,w){$('reqT').textContent=t;$('reqW').textContent=w;$('req').classList.add('on');clearTimeout(reqT);reqT=setTimeout(()=>$('req').classList.remove('on'),7000)}
 function liveConnect(){
   WS=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  WS.onopen=()=>ui();
+  WS.onopen=()=>{ui();while(sndQ.length)wsSend(sndQ.shift())};
   WS.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
     if(m.t==='chat')addChat(m.name,m.msg,null,m.pic);
     else if(m.t==='gift'){if(!byName.has(String(m.name).toLowerCase()))addChat(m.name,m.kind==='parfum'?'Demande de musique':'Cadeau pour le videur',null,m.pic);
       const n=m.kind==='rose'||m.kind==='donut'?Math.min(m.count||1,10):1;for(let i=0;i<n;i++)gift(m.name,m.kind,m.title)}
     else if(m.t==='songAsk')showReq('Écris ton titre dans le chat','@'+m.name+' choisit la prochaine musique');
     else if(m.t==='likes')addLikes(m.n||1);
+    else if(m.t==='audioPage'){REMOTE=m.n>0;duck();lastF=0}
     else if(m.t==='version'){if(window.__ver&&window.__ver!==m.v)location.reload();window.__ver=m.v}
     else if(m.t==='partyTrack'){partyURL=m.url;$('nName').textContent='Titre chargé depuis la télécommande'}
     else if(m.t==='cmd'){const c=m.cmd;

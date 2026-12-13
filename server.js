@@ -47,16 +47,21 @@ const server = http.createServer((req, res) => {
 /* ---------- WebSocket vers la scène et la télécommande ---------- */
 const wss = new WebSocketServer({ server, path: '/ws' });
 const state = { live: false, room: null };
+function audioCount() { setTimeout(() => { const n = [...wss.clients].filter(c => c.isAudio && c.readyState === 1).length; console.log('Pages son connectées :', n); broadcast({ t: 'audioPage', n }); }, 50); }
 function broadcast(m) { const s = JSON.stringify(m); wss.clients.forEach(c => c.readyState === 1 && c.send(s)); }
 wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x');
   ws.isControl = !KEY || u.searchParams.get('key') === KEY;
+  ws.isAudio = u.searchParams.get('role') === 'audio';
+  if (ws.isAudio) { audioCount(); ws.on('close', audioCount); }
   ws.send(JSON.stringify({ t: 'status', live: state.live, user: USER }));
   ws.send(JSON.stringify({ t: 'version', v: VERSION }));
+  ws.send(JSON.stringify({ t: 'audioPage', n: [...wss.clients].filter(c => c.isAudio && c.readyState === 1).length }));
   ws.on('message', buf => {
     let m; try { m = JSON.parse(buf); } catch { return; }
     if (m.t === 'cmd' && ws.isControl) broadcast(m);            // télécommande -> scène
     if (m.t === 'sceneState') broadcast(m);                      // scène -> télécommande
+    if (m.t === 'snd') { if (process.env.DBG) console.log('snd', m.k, m.n || ''); const s = JSON.stringify(m); wss.clients.forEach(c => c.isAudio && c.readyState === 1 && c.send(s)); }   // scène -> page son
     if (m.t === 'diag') { if ((ws.nd = (ws.nd || 0) + 1) < 200) console.log('[scène]', m.m); }
   });
 });

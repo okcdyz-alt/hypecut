@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Son du live, Allo Doudou Club</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;text-align:center;background:#160a24;color:#f6e9ff;font:17px/1.5 Rubik,system-ui,sans-serif;padding:24px}
+h1{font:400 40px/1.1 Pacifico,cursive;color:#ff4fa3;margin:0}
+button{justify-self:center;min-height:64px;padding:0 34px;border:0;border-radius:99px;background:#ff4fa3;color:#2a0418;font:800 22px Rubik;cursor:pointer;box-shadow:0 0 30px #ff4fa388}
+button:disabled{opacity:.4;cursor:default}
+.st{display:flex;gap:10px;justify-content:center;align-items:center;color:#bba6cc}
+.dot{width:14px;height:14px;border-radius:50%;background:#555}.dot.on{background:#2fd487;box-shadow:0 0 10px #2fd487}
+.last{min-height:26px;color:#f2c14e;font-weight:700}
+p{max-width:44ch;margin:0 auto;color:#bba6cc}
+</style>
+</head>
+<body>
+<h1>Son du live</h1>
+<button id="go" type="button">Activer le son</button>
+<div class="st"><span class="dot" id="dot"></span><span id="stT">Clique sur « Activer le son »</span></div>
+<div class="last" id="last"></div>
+<p>Laisse cette fenêtre ouverte et visible pendant tout le live, le volume du Mac allumé. TikTok LIVE Studio envoie ce son à tes spectateurs.</p>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const CLIPS='a0,a1,a2,a3,a4,a5,a6,a7,donut,empty,f0,f1,f10,f11,f12,f13,f14,f15,f2,f3,f4,f5,f6,f7,f8,f9,fight0,fight1,fight2,g0,g1,g10,g11,g12,g13,g14,g15,g2,g3,g4,g5,g6,g7,g8,g9,galaxy,mask,music,open,party,r0,r1,r2,r3,r4,r5,r6,r7,rose,vip'.split(',');
+const CL={};CLIPS.forEach(n=>{const a=new Audio('audio/'+n+'.mp3');a.preload='auto';CL[n]=a});
+let AC=null,mGain,mLP,partyEl=null,ws=null;const BPM=122;
+
+function startMusic(){
+  AC=new (window.AudioContext||window.webkitAudioContext)();const out=AC.createGain();out.gain.value=.9;out.connect(AC.destination);
+  mLP=AC.createBiquadFilter();mLP.type='lowpass';mLP.frequency.value=1400;mLP.Q.value=.7;mGain=AC.createGain();mGain.gain.value=.75;mLP.connect(mGain);mGain.connect(out);
+  const nb=AC.createBuffer(1,AC.sampleRate*.2,AC.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const env=(node,t,a,d)=>{node.gain.setValueAtTime(0,t);node.gain.linearRampToValueAtTime(a,t+.005);node.gain.exponentialRampToValueAtTime(.0001,t+d)};
+  const kick=t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(g,t,1,.32);o.connect(g);g.connect(mLP);o.start(t);o.stop(t+.35)};
+  const hat=(t,v)=>{const s=AC.createBufferSource();s.buffer=nb;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=6000;const g=AC.createGain();env(g,t,v,.05);s.connect(f);f.connect(g);g.connect(mLP);s.start(t);s.stop(t+.06)};
+  const note=(t,fr,d,v,type='sawtooth',cut=500)=>{const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=fr;f.type='lowpass';f.frequency.value=cut;env(g,t,v,d);o.connect(f);f.connect(g);g.connect(mLP);o.start(t);o.stop(t+d+.05)};
+  const roots=[55,55,65.4,49],chords=[[220,261.6,329.6,392],[220,261.6,329.6,392],[261.6,329.6,392,493.9],[196,246.9,293.7,370]];
+  const st=60/BPM/4;let nx=AC.currentTime+.1,s=0;
+  setInterval(()=>{while(nx<AC.currentTime+.6){const bar=Math.floor(s/16)%4,q=s%16;
+    if(q%4===0)kick(nx);if(q%4===2)hat(nx,.25);if(q%2===1)hat(nx,.07);
+    if(q%4===2||q===15)note(nx,roots[bar],.16,.35,'sawtooth',380);
+    if(q===6||q===14)chords[bar].forEach(f=>note(nx,f,.28,.07,'sawtooth',1400));
+    nx+=st;s=(s+1)%64}},60);
+}
+function hit(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(50,t+.12);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+.2)}
+function say(t){const s=window.speechSynthesis;if(!s)return;const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=s.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;s.speak(u)}
+
+function handle(m){
+  if(m.t==='status'){$('dot').classList.add('on');$('stT').textContent=m.live?'Relié à la scène, live en cours':'Relié à la scène, en attente du live';return}
+  if(m.t!=='snd'||!AC)return;
+  if(m.k==='clip'){const a=CL[m.n];if(!a)return;a.currentTime=0;a.play().catch(()=>{});$('last').textContent='Voix : '+m.n}
+  else if(m.k==='mix')mGain.gain.setTargetAtTime(m.v,AC.currentTime,.15);
+  else if(m.k==='filt')mLP.frequency.setTargetAtTime(m.f,AC.currentTime,.2);
+  else if(m.k==='hit')hit();
+  else if(m.k==='tts')say(m.text);
+  else if(m.k==='party'){if(m.on&&m.url&&!m.url.startsWith('blob:')){if(partyEl)partyEl.pause();partyEl=new Audio(m.url);partyEl.play().catch(()=>{});$('last').textContent='Allo Doudou !'}
+    else if(!m.on&&partyEl){const a=partyEl;partyEl=null;let v=10;const iv=setInterval(()=>{a.volume=Math.max(0,--v/10);if(v<=0){clearInterval(iv);a.pause()}},150)}}
+}
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?role=audio');
+  ws.onmessage=e=>{try{handle(JSON.parse(e.data))}catch(x){}};
+  ws.onclose=()=>{$('dot').classList.remove('on');$('stT').textContent='Reconnexion…';setTimeout(connect,2000)};
+}
+$('go').onclick=()=>{startMusic();Object.entries(CL).forEach(([n,a])=>{if(n==='open')return;a.muted=true;a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})});
+  CL.open.play().catch(()=>{});$('go').disabled=true;$('go').textContent='Son activé';connect()};
+}
+</script>
+</body>
+</html>
