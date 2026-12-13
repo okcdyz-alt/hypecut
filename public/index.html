@@ -70,6 +70,11 @@ body.scene .stage{height:100vh;margin:0 auto;border-radius:0;box-shadow:none}
 @keyframes slam{to{opacity:1;transform:translate(-50%,-50%) rotate(-12deg) scale(1)}}
 .pop{position:absolute;transform:translate(-50%,-50%);font:900 7cqw/1 Rubik;color:var(--gold);-webkit-text-stroke:1cqw #3a0d4f;paint-order:stroke;animation:up 1.6s ease-out forwards;white-space:nowrap}
 @keyframes up{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-240%) scale(1)}}
+.gl{position:absolute;left:2.5cqw;top:21%;background:#1a0a2ae0;border:.35cqw solid #f2c14e88;border-radius:3cqw;padding:1.6cqw 2.6cqw 1.8cqw;color:#fff;font:700 2.45cqw/1.55 Rubik,sans-serif;box-shadow:0 .8cqw 2cqw #0007}
+.gl b{display:block;color:#f2c14e;font-size:2.7cqw;font-weight:800;margin-bottom:.4cqw}
+.gl div{border-radius:1.5cqw;padding:0 1cqw;margin:0 -1cqw;transition:background .3s,transform .3s}
+.gl em{font-style:normal;color:#ffd86b}
+.gl div.hot{background:#ff4fa3;transform:scale(1.08)}
 .zone{position:absolute;background:#00e5ff2e;outline:2px dashed #00e5ff;color:#fff;font-size:2.4cqw;padding:1cqw}
 </style>
 <header>
@@ -80,6 +85,14 @@ body.scene .stage{height:100vh;margin:0 auto;border-radius:0;box-shadow:none}
 <div class="stage" id="stage">
 <div id="ov">
 <div class="cta">Écris ta raison dans le chat pour entrer<small id="cnt"></small><span class="lk"><i id="lkB"></i><em id="lkT"></em></span></div>
+<div class="gl" id="gl"><b>Cadeaux</b>
+<div data-k="rose">🌹 Rose : <em>+1 place</em></div>
+<div data-k="donut">🍩 Donut : <em>+5 places</em></div>
+<div data-k="parfum">🧴 Parfum : <em>ta musique</em></div>
+<div data-k="galaxie">🌌 Galaxie : <em>coupe-file</em></div>
+<div data-k="lion">🦁 Lion : <em>carré VIP</em></div>
+<div data-k="likes">❤️ 3 000 likes : <em>Allo Doudou</em></div>
+</div>
 <div id="req"><small>Demande de musique</small><b id="reqT"></b><span id="reqW"></span></div>
 <div id="party">Allo Doudou !</div>
 <div id="tags"></div>
@@ -621,7 +634,8 @@ async function next(){
 }
 let preDec=null;
 function decide(ok){if(decideRes)decideRes(ok);else if(cur&&phase==='read')preDec=ok}
-function gift(name,kind,extra){
+function hot(k){const d=document.querySelector('.gl [data-k="'+(k==='vip'?'lion':k)+'"]');if(!d)return;d.classList.remove('hot');void d.offsetWidth;d.classList.add('hot');clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove('hot'),2200)}
+function gift(name,kind,extra){hot(kind);
   const o=byName.get(String(name).toLowerCase());if(!o)return;
   const i=queue.indexOf(o),lo=cur?1:0,bump=n=>{if(i>lo){queue.splice(i,1);queue.splice(Math.max(lo,i-n),0,o)}};
   if(kind==='rose'){o.score+=1;bump(1);pop('+1 place',o);if(!speaking)play('rose')}
@@ -643,7 +657,7 @@ function songReq(o,title){title=String(title||'').trim().slice(0,60);if(!title)r
 let likes=0,partyOn=false,partyURL=null,lastParty=0,lastFight=-999;const GOAL=3000;
 function addLikes(n){likes+=n;if(likes>=GOAL&&!partyOn){likes=0;party()}drawLikes();ui()}
 function drawLikes(){$('lkB').style.width=Math.min(100,likes/GOAL*100)+'%';$('lkT').textContent=likes.toLocaleString('fr-FR')+' / 3 000 likes pour Allo Doudou'}
-async function party(){
+async function party(){hot('likes');
   if(partyOn||!started)return;partyOn=true;lastParty=T;camMode='wide';$('party').classList.add('on');duck();
   for(let k=0;k<8;k++)setTimeout(()=>firework(R(-6,6),R(10,14),R(-14,-10)),k*700);
   await play('party');
