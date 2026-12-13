@@ -31,8 +31,8 @@ header p{margin:0;color:var(--mute);font-size:14px}
 #load{color:var(--mute);font-size:14px}
 body.scene header,body.scene .panel{display:none}
 body.scene .wrap{padding:0;display:block;max-width:none}
-body.scene .stage{height:100vh;margin:0 auto;border-radius:0;box-shadow:none}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.stage{height:auto;width:100%;min-height:0;justify-self:center;max-width:460px}}
+body.scene .stage{height:100vh;width:auto;max-width:none;min-height:0;margin:0 auto;border-radius:0;box-shadow:none}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}body:not(.scene) .stage{height:auto;width:100%;min-height:0;justify-self:center;max-width:460px}}
 /* surimpressions de la scène */
 .cta{position:absolute;left:50%;top:12.5%;text-align:center;transform:translateX(-50%);white-space:nowrap;background:#ffffffeb;color:#3a0d4f;font-weight:800;font-size:3.6cqw;padding:1.4cqw 3.4cqw;border-radius:99px;box-shadow:0 .6cqw 0 #c43b8a}
 .cta small{display:block;font-size:2.6cqw;font-weight:700;color:#8a3a9e}
@@ -776,6 +776,7 @@ function liveConnect(){
       const n=m.kind==='rose'||m.kind==='donut'?Math.min(m.count||1,10):1;for(let i=0;i<n;i++)gift(m.name,m.kind,m.title)}
     else if(m.t==='songAsk')showReq('Écris ton titre dans le chat','@'+m.name+' choisit la prochaine musique');
     else if(m.t==='likes')addLikes(m.n||1);
+    else if(m.t==='version'){if(window.__ver&&window.__ver!==m.v)location.reload();window.__ver=m.v}
     else if(m.t==='partyTrack'){partyURL=m.url;$('nName').textContent='Titre chargé depuis la télécommande'}
     else if(m.t==='cmd'){const c=m.cmd;
       if(c==='accept')decide(true);else if(c==='refuse')decide(false);else if(c==='party')party();

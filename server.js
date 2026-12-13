@@ -13,7 +13,8 @@ const PUB = path.join(DIR, 'public');
 const PORT = process.env.PORT || 3000;
 const USER = (process.env.TIKTOK_USERNAME || '').replace(/^@/, '');
 const KEY = process.env.CONTROL_KEY || '';          // mot de passe de la télécommande
-const PARTY = '/tmp/party-track';                    // titre chargé depuis la télécommande
+const PARTY = '/tmp/party-track';
+const VERSION = process.env.RENDER_GIT_COMMIT || String(Date.now());                    // titre chargé depuis la télécommande
 const TYPES = { '.html':'text/html; charset=utf-8', '.mp3':'audio/mpeg', '.png':'image/png', '.jpg':'image/jpeg', '.js':'text/javascript', '.json':'application/json' };
 
 /* ---------- serveur web ---------- */
@@ -51,6 +52,7 @@ wss.on('connection', (ws, req) => {
   const u = new URL(req.url, 'http://x');
   ws.isControl = !KEY || u.searchParams.get('key') === KEY;
   ws.send(JSON.stringify({ t: 'status', live: state.live, user: USER }));
+  ws.send(JSON.stringify({ t: 'version', v: VERSION }));
   ws.on('message', buf => {
     let m; try { m = JSON.parse(buf); } catch { return; }
     if (m.t === 'cmd' && ws.isControl) broadcast(m);            // télécommande -> scène
