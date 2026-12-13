@@ -55,6 +55,7 @@ wss.on('connection', (ws, req) => {
     let m; try { m = JSON.parse(buf); } catch { return; }
     if (m.t === 'cmd' && ws.isControl) broadcast(m);            // télécommande -> scène
     if (m.t === 'sceneState') broadcast(m);                      // scène -> télécommande
+    if (m.t === 'diag') { if ((ws.nd = (ws.nd || 0) + 1) < 200) console.log('[scène]', m.m); }
   });
 });
 

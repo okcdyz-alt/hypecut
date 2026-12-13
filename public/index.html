@@ -585,7 +585,7 @@ function pop(text,o){const p=o.ch.position;popAt(text,p.x,2.6,p.z)}
 /* ---------- son ---------- */
 const CL={};const clip=n=>CL[n]||(CL[n]=Object.assign(new Audio('audio/'+n+'.mp3'),{preload:'auto'}));
 let voiceChain=Promise.resolve(),speaking=0;
-function play(n){return voiceChain=voiceChain.then(()=>new Promise(res=>{const a=clip(n);let done=false;const f=()=>{if(!done){done=true;speaking--;duck();res()}};speaking++;duck();a.currentTime=0;a.onended=f;a.onerror=f;setTimeout(f,9000);a.play().catch(f)}))}
+function play(n){return voiceChain=voiceChain.then(()=>new Promise(res=>{const a=clip(n);let done=false;const f=()=>{if(!done){done=true;speaking--;duck();res()}};speaking++;duck();a.currentTime=0;a.onended=f;a.onerror=()=>{diag('voix '+n+' erreur de fichier');f()};setTimeout(f,9000);a.play().then(()=>diag('voix '+n+' jouée')).catch(e=>{diag('voix '+n+' bloquée : '+(e&&e.name));f()})}))}
 const used={a:[],r:[]};
 function line(k){const pool=[...Array(8).keys()].filter(i=>!used[k].includes(i));const i=pick(pool);used[k].push(i);if(used[k].length>4)used[k].shift();return k+i}
 function sayTTS(t){return new Promise(res=>{const s=window.speechSynthesis;if(!s){res();return}const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=s.getVoices().find(v=>/^fr/i.test(v.lang));if(v)u.voice=v;u.onend=u.onerror=()=>res();setTimeout(res,9000);s.speak(u)})}
@@ -761,6 +761,7 @@ $('go').onclick=()=>{started=true;$('start').remove();startMusic();duck();
   play('open');lastParty=T;drawLikes();ui()};
 
 /* mode live : relié au serveur qui écoute le live TikTok */
+function diag(m){try{if(typeof LIVE!=='undefined'&&LIVE&&WS&&WS.readyState===1)WS.send(JSON.stringify({t:'diag',m:String(m).slice(0,200)}))}catch(e){}}
 const LIVE=new URLSearchParams(location.search).has('live');let WS=null;
 function wsSend(m){try{if(WS&&WS.readyState===1)WS.send(JSON.stringify(m))}catch(e){}}
 function showReq(t,w){$('reqT').textContent=t;$('reqW').textContent=w;$('req').classList.add('on');clearTimeout(reqT);reqT=setTimeout(()=>$('req').classList.remove('on'),7000)}
@@ -795,7 +796,8 @@ vips.forEach((v,i)=>{v.ch.position.set(VSP[i][0],5.45,VSP[i][1]);v.pose='dance';
 resize();ui();drawLikes();
 $('load').textContent='';$('go').disabled=false;
 requestAnimationFrame(frame);
-if(LIVE){liveConnect();$('go').onclick();setInterval(()=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{})},2000)}
+if(LIVE){liveConnect();$('go').onclick();let lastSt='';setInterval(()=>{if(AC&&AC.state!=='running')AC.resume().catch(()=>{});const st=AC?AC.state:'aucun';if(st!==lastSt){lastSt=st;diag('musique : '+st+' | '+navigator.userAgent.slice(0,120))}},2000);
+  setInterval(()=>diag('ping musique='+(AC?AC.state:'aucun')+' volume='+($('music').checked?'on':'off')),60000)}
 $('snd').onclick=()=>{AC&&AC.resume();$('snd').hidden=true;play('open')};
 </script>
 </body>
