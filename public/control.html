@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Télécommande Allo Doudou Club</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#160a24;color:#f6e9ff;font:16px/1.45 Rubik,system-ui,sans-serif;padding:16px;max-width:520px;margin:0 auto}
+h1{font:400 30px/1.1 Pacifico,cursive;color:#ff4fa3;margin:4px 0 10px}
+.st{display:flex;gap:8px;align-items:center;color:#bba6cc;font-size:14px;margin-bottom:14px}
+.dot{width:12px;height:12px;border-radius:50%;background:#555}.dot.on{background:#2fd487;box-shadow:0 0 10px #2fd487}
+.card{background:#231238;border:1px solid #3d2357;border-radius:16px;padding:16px;margin-bottom:14px}
+.who{font-weight:800;font-size:22px;color:#f2c14e}
+.msg{font-size:18px;margin-top:4px;min-height:26px}
+.row{display:flex;gap:10px;margin-top:14px}
+.big{flex:1;min-height:84px;border:0;border-radius:18px;font:800 22px Rubik;cursor:pointer}
+#acc{background:#2fd487;color:#0b2a1b}#ref{background:#e0304a;color:#fff}
+.big:disabled{opacity:.3}
+.sw{display:flex;justify-content:space-between;align-items:center;min-height:48px;border-top:1px solid #3d2357}
+.sw:first-child{border-top:0}
+.sw input{width:26px;height:26px;accent-color:#ff4fa3}
+.btn{width:100%;min-height:56px;border-radius:14px;border:1px solid #3d2357;background:#4a1f6e;color:#fff;font:700 18px Rubik;cursor:pointer;margin-top:4px}
+.mute{color:#bba6cc;font-size:14px;margin:8px 0 0}
+.stats{display:flex;justify-content:space-between;text-align:center}
+.stats b{display:block;font-size:24px}
+:focus-visible{outline:3px solid #3ee6e0;outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Allo Doudou Club</h1>
+<div class="st"><span class="dot" id="dot"></span><span id="stT">Connexion…</span></div>
+
+<div class="card">
+  <div class="mute">Devant la corde</div>
+  <div class="who" id="who">Personne</div>
+  <div class="msg" id="msg"></div>
+  <div class="row"><button class="big" id="acc" disabled>Accepter</button><button class="big" id="ref" disabled>Refuser</button></div>
+</div>
+
+<div class="card stats">
+  <div><b id="q">0</b>dans la file</div>
+  <div><b id="lk">0</b>likes / 3 000</div>
+</div>
+
+<div class="card">
+  <label class="sw">Videur automatique<input type="checkbox" id="auto"></label>
+  <label class="sw">Musique du club<input type="checkbox" id="music"></label>
+  <label class="sw">Lire les messages (voix du navigateur)<input type="checkbox" id="tts"></label>
+  <label class="sw">Allo Doudou toutes les 15 min<input type="checkbox" id="every"></label>
+</div>
+
+<div class="card">
+  <button class="btn" id="party">Lancer Allo Doudou maintenant</button>
+  <label class="btn" style="display:grid;place-items:center">Charger le titre Allo Doudou<input type="file" id="file" accept="audio/*" hidden></label>
+  <p class="mute" id="fileT">Aucun titre chargé : c'est la musique du club qui monte.</p>
+</div>
+<p class="mute" id="next"></p>
+
+<script>
+{
+const $=id=>document.getElementById(id),key=new URLSearchParams(location.search).get('key')||'';
+let ws;
+const send=m=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(m))};
+function connect(){
+  ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?key='+encodeURIComponent(key));
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}
+    if(m.t==='status'){$('dot').classList.toggle('on',m.live);$('stT').textContent=m.live?'Connecté au live de @'+m.user:'En attente du live de @'+m.user+' (lance ton live)'}
+    if(m.t==='sceneState'){
+      $('who').textContent=m.cur?'@'+m.cur:'Personne';$('msg').textContent=m.msg||'';
+      const can=!!m.cur&&m.phase!=='done';$('acc').disabled=$('ref').disabled=!can;
+      $('q').textContent=m.queue;$('lk').textContent=(m.likes||0).toLocaleString('fr-FR');
+      for(const k of ['auto','music','tts','every'])if(document.activeElement!==$(k))$(k).checked=!!m[k];
+      $('next').textContent=m.next&&m.next.length?'Ensuite : '+m.next.map(n=>'@'+n).join(', '):'';
+      $('party').textContent=m.party?'Allo Doudou en cours…':'Lancer Allo Doudou maintenant';
+    }};
+  ws.onclose=()=>{$('dot').classList.remove('on');$('stT').textContent='Reconnexion…';setTimeout(connect,2000)};
+}
+connect();
+$('acc').onclick=()=>send({t:'cmd',cmd:'accept'});
+$('ref').onclick=()=>send({t:'cmd',cmd:'refuse'});
+$('party').onclick=()=>send({t:'cmd',cmd:'party'});
+for(const k of ['auto','music','tts','every'])$(k).onchange=e=>send({t:'cmd',cmd:k,on:e.target.checked});
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('fileT').textContent='Envoi de '+f.name+'…';
+  const r=await fetch('/party-track?key='+encodeURIComponent(key),{method:'POST',body:f});
+  $('fileT').textContent=r.ok?'Titre chargé : '+f.name:'Envoi refusé : vérifie le lien de la télécommande.'};
+}
+</script>
+</body>
+</html>
